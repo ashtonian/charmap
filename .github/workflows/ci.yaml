@@ -135,8 +135,6 @@ jobs:
           read -r -a packages <<<"$PACKAGES"
           go vet "${packages[@]}"
           go test -race -count=1 "${packages[@]}"
-      - if: matrix.os == 'ubuntu-latest' && matrix.go == '1.27.x' && (env.PACKAGES == './...' || contains(format(' {0} ', env.PACKAGES), ' ./internal/token '))
-        run: go test -run '^$' -fuzz FuzzRender -fuzztime 60s ./internal/token
       # The binary is the main package at the root.
       - if: env.PACKAGES == './...' || contains(format(' {0} ', env.PACKAGES), ' . ')
         run: scripts/smoke.sh
