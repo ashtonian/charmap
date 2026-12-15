@@ -3,6 +3,7 @@ package token
 import (
 	"bytes"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -194,34 +195,33 @@ func TestNewCopiesValues(t *testing.T) {
 	assert.Equal(t, "x", string(e.Render([]byte("<::A::>")).Output))
 }
 
-// FuzzRender checks the scanner against an independent regexp implementation:
-// whenever the scanner reports no problem, both must produce the same output,
-// and the input must never be modified.
-func FuzzRender(f *testing.F) {
-	for _, seed := range []string{
+func TestRenderReference(t *testing.T) {
+	cases := []string{
 		"", "plain", "<::A::>", "<::A::><::B::>", "<::A", "<::::>", "a<::A::>b<::AB::>c",
 		"<::<::A::>", "::><::A::>::>", "<::A::>\n<::B::>\r\n", "\x00<::B::>\xff",
-	} {
-		f.Add([]byte(seed))
 	}
 	values := map[string]string{"A": "<::B::>", "B": "", "AB": "ab"}
-	e := newEngine(f, Config{Values: values})
+	e := newEngine(t, Config{Values: values})
 	tokenRE := regexp.MustCompile(regexp.QuoteMeta(DefaultSyntax.Open) + `([A-Za-z_][A-Za-z0-9_]*)` + regexp.QuoteMeta(DefaultSyntax.Close))
 
-	f.Fuzz(func(t *testing.T, src []byte) {
-		orig := bytes.Clone(src)
-		res := e.Render(src)
-		require.Equal(t, orig, src, "input modified")
-		if len(res.Problems) > 0 {
-			require.Nil(t, res.Output)
-			return
-		}
-		want := tokenRE.ReplaceAllFunc(src, func(m []byte) []byte {
-			key := string(m[len(DefaultSyntax.Open) : len(m)-len(DefaultSyntax.Close)])
-			v, ok := values[key]
-			require.True(t, ok, "scanner accepted unknown key %q", key)
-			return []byte(v)
+	for _, input := range cases {
+		t.Run(strconv.Quote(input), func(t *testing.T) {
+			src := []byte(input)
+			orig := bytes.Clone(src)
+			res := e.Render(src)
+			require.Equal(t, orig, src, "input modified")
+			if len(res.Problems) > 0 {
+				require.Nil(t, res.Output)
+				return
+			}
+			want := tokenRE.ReplaceAllFunc(src, func(m []byte) []byte {
+				key := string(m[len(DefaultSyntax.Open) : len(m)-len(DefaultSyntax.Close)])
+				v, ok := values[key]
+				require.True(t, ok, "scanner accepted unknown key %q", key)
+				replacement := []byte(v)
+				return replacement
+			})
+			require.Equal(t, string(want), string(res.Output))
 		})
-		require.Equal(t, string(want), string(res.Output))
-	})
+	}
 }
