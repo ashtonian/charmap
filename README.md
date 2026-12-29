@@ -408,7 +408,7 @@ links, FIFOs, pruning, size limits, concurrent modification and cancellation.
 
 **CI** (`.github/workflows/ci.yaml`) runs on pull requests, before every
 release, every night at 04:37 UTC and by hand. A `scope` job
-([go-ci-actions scope](https://github.com/ashtonian/go-ci-actions#change-scope))
+([go-ci-actions scope](https://github.com/ashtonian/go-ci-actions/blob/main/docs/scope.md))
 picks the jobs a change needs and the packages they check:
 
 | Job | Runs when | Checks |
@@ -427,7 +427,7 @@ over every package.
 
 The pull request's run ends by recording a receipt of the tested merge tree
 and the jobs that passed
-([go-ci-actions acceptance](https://github.com/ashtonian/go-ci-actions#push-acceptance)).
+([go-ci-actions acceptance](https://github.com/ashtonian/go-ci-actions/blob/main/docs/acceptance.md)).
 When a release calls CI for the push that merged it, every job that release
 needs is skipped if the pull request passed it on the same tree and the
 commit it merges onto has a green CI run, and the scope job's summary links
