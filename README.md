@@ -388,7 +388,6 @@ stop the pipeline.
 
 ```sh
 go test -race ./...                                           # unit and integration tests
-go test -run '^$' -fuzz FuzzRender -fuzztime 60s ./internal/token
 go test -run '^$' -bench . -benchmem ./internal/...           # benchmarks
 golangci-lint run ./...
 go run golang.org/x/vuln/cmd/govulncheck@latest ./...
@@ -402,10 +401,11 @@ is `build/image`, with one binary per platform at `<os>/<arch>/charmap`, and
 nothing compiles or runs inside the image build. The Go that builds it is the
 `toolchain` line of `go.mod`.
 
-`FuzzRender` checks the scanner against an independent regular-expression
-implementation on every input it accepts. The `internal/tree` tests run
-against real temporary directories, covering partial failures, symlinks, hard
-links, FIFOs, pruning, size limits, concurrent modification and cancellation.
+`TestRenderReference` checks deterministic delimiter, binary and nesting cases
+against an independent regular-expression implementation on every input it
+accepts. The `internal/tree` tests run against real temporary directories,
+covering partial failures, symlinks, hard links, FIFOs, pruning, size limits,
+concurrent modification and cancellation.
 
 **CI** (`.github/workflows/ci.yaml`) runs on pull requests, before every
 release, every night at 04:37 UTC and by hand. A `scope` job
@@ -414,7 +414,7 @@ picks the jobs a change needs and the packages they check:
 
 | Job | Runs when | Checks |
 |---|---|---|
-| `test` | an affected package, or `scripts/smoke.sh` | vet and race tests on Linux and macOS with both supported Go versions; the `FuzzRender` fuzz run when `internal/token` is affected; the smoke test when the binary (the root package) is affected |
+| `test` | an affected package, or `scripts/smoke.sh` | vet and race tests on Linux and macOS with both supported Go versions; the smoke test when the binary (the root package) is affected |
 | `lint` | an affected package, `.golangci.yml`, a workflow, the image action or a script | golangci-lint and govulncheck on the affected packages, actionlint, shellcheck |
 | `image` | the binary is affected, or `Dockerfile`, the image action, `scripts/build-binaries.sh` or `scripts/verify-image.sh` changed | builds the linux/amd64 image, without attestations, with the same action a release uses (`.github/actions/image`), and checks with `scripts/verify-image.sh` that it runs a binary built for its platform (not on a release, which builds both platforms itself) |
 
@@ -480,9 +480,10 @@ Docker's implicit GitHub artifact upload is disabled; the build-record action
 exports the exact Buildx record with seven-day retention. Image publishing,
 attestations and build caches keep their existing contracts.
 
-The Artifact storage workflow checks repository access and a byte-for-byte
-upload/download round trip. Artifact summaries provide the manifest key and digest;
-retrieve new artifacts with the shared download action or authenticated operator
-S3 access. `gh run download` applies only to older GitHub-stored artifacts. On an
-OIDC or upload failure, check the repository secret, job permissions and gateway
-health; do not replace it with a public bucket or persistent runner credentials.
+Run `gh workflow run artifacts.yml` after changing runner or storage settings
+to check repository access and a byte-for-byte upload/download round trip.
+Artifact summaries provide the manifest key and digest; retrieve new artifacts
+with the shared download action or authenticated operator S3 access. `gh run
+download` applies only to older GitHub-stored artifacts. On an OIDC or upload
+failure, check the repository secret, job permissions and gateway health; do
+not replace it with a public bucket or persistent runner credentials.
